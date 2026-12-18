@@ -18,6 +18,7 @@ body{background:#f8f9fa}
 .avatar-picker,.avatar{background:#1a73e8}
 .avatar-camera{background:#fff;color:#5f6368;border-color:#dadce0}
 .sign-in-btn{border-color:#dadce0;background:#fff;color:#1a73e8}
+.logout-btn{border-color:#dadce0;background:#fff;color:#5f6368}
 .eyebrow,.card-kicker,.stage-kicker{color:#1a73e8}
 .welcome h1{color:#202124}
 .welcome p{color:#5f6368}

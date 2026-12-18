@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { LiveKitRoom, RoomAudioRenderer, useTracks, VideoTrack, useLocalParticipant, useRoomContext, useParticipants } from '@livekit/components-react'
 import { ConnectionState, Track, RoomEvent, VideoQuality } from 'livekit-client'
-import { Video, Mic, MicOff, VideoOff, MonitorUp, PhoneOff, MessageCircle, Copy, Users, Plus, ArrowRight, Clock, X, History, Link as LinkIcon, Camera, Mail, KeyRound } from 'lucide-react'
+import { Video, Mic, MicOff, VideoOff, MonitorUp, PhoneOff, MessageCircle, Copy, Users, Plus, ArrowRight, Clock, X, History, Link as LinkIcon, Camera, Mail, KeyRound, LogOut } from 'lucide-react'
 
 const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const PUBLIC_APP_URL = (import.meta.env.VITE_PUBLIC_APP_URL || '').replace(/\/$/, '')
@@ -291,10 +291,27 @@ export default function App() {
     setRoomSession(current => current + 1)
   }
 
+  async function logout() {
+    localStorage.removeItem('meetflow_token')
+    setAuthLoading(true)
+    setMeetingError('')
+    setMeetings([])
+    try {
+      const d = await api('/api/auth/guest', { method: 'POST' })
+      localStorage.setItem('meetflow_token', d.token)
+      setUser(d.user)
+    } catch (error) {
+      setUser({ name: 'Guest', email: '', profilePicture: '' })
+      setMeetingError(error.message)
+    } finally {
+      setAuthLoading(false)
+    }
+  }
+
   if (authLoading) return <div className="loading-screen">Loading MeetFlow…</div>
   if (meetingData) return <LiveKitRoom key={roomSession} token={meetingData.token} serverUrl={meetingData.serverUrl} connect video audio onConnected={() => { reconnectingRef.current = false }} onError={(error) => { reconnectingRef.current = false; setMeetingError(error?.message || 'Could not connect to the LiveKit meeting.') }} style={{ height: '100vh' }}><RoomAudioRenderer/><Meeting roomName={meetingData.roomName} onReconnect={reconnectMeeting} onLeave={() => setMeetingData(null)}/></LiveKitRoom>
   return <main className="dashboard">
-    <header className="topbar"><div className="brand"><span className="brand-icon"><Video size={20}/></span> MeetFlow</div><div className="user-area"><label className="avatar-picker" title="Change profile picture"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={updateProfilePicture}/>{user.profilePicture?<img src={user.profilePicture} alt="Profile"/>:<span>{user.name?.[0]?.toUpperCase()}</span>}<Camera className="avatar-camera" size={12}/></label><span>{user.name}</span>{user.email?.startsWith('guest-')&&<button type="button" className="sign-in-btn" onClick={openSignIn}>Sign in</button>}</div></header>
+    <header className="topbar"><div className="brand"><span className="brand-icon"><Video size={20}/></span> MeetFlow</div><div className="user-area"><label className="avatar-picker" title="Change profile picture"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={updateProfilePicture}/>{user.profilePicture?<img src={user.profilePicture} alt="Profile"/>:<span>{user.name?.[0]?.toUpperCase()}</span>}<Camera className="avatar-camera" size={12}/></label><span>{user.name}</span>{!user.email || user.email.startsWith('guest-')?<button type="button" className="sign-in-btn" onClick={openSignIn}>Sign in</button>:<button type="button" className="logout-btn" onClick={logout}><LogOut size={14}/>Log out</button>}</div></header>
     {signInOpen&&<div className="auth-modal-backdrop" onMouseDown={()=>setSignInOpen(false)}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="sign-in-title" onMouseDown={e=>e.stopPropagation()}><button type="button" className="modal-close" aria-label="Close sign-in" onClick={()=>setSignInOpen(false)}><X size={18}/></button>{authStep==='email'?<><div className="modal-icon"><Mail size={22}/></div><h2 id="sign-in-title">Sign in with email</h2><p>We will send a one-time verification code to your inbox.</p><form onSubmit={sendOtp}><label>Your name</label><input value={authName} onChange={e=>setAuthName(e.target.value)} maxLength={60} placeholder="How should we call you?" required/><label>Email address</label><input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} maxLength={254} placeholder="you@example.com" required/><button className="primary-btn" disabled={authBusy}>{authBusy?'Sending…':'Send verification code'}<ArrowRight size={17}/></button></form></>:<><div className="modal-icon"><KeyRound size={22}/></div><h2 id="sign-in-title">Enter verification code</h2><p>Code sent to <b>{authEmail}</b>. It expires in 10 minutes.</p><form onSubmit={verifyOtp}><label>6-digit code</label><input className="otp-input" inputMode="numeric" autoComplete="one-time-code" value={authOtp} onChange={e=>setAuthOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="000000" required/><button className="primary-btn" disabled={authBusy||authOtp.length!==6}>{authBusy?'Verifying…':'Verify and sign in'}<ArrowRight size={17}/></button></form><button type="button" className="resend-btn" disabled={authBusy} onClick={()=>setAuthStep('email')}>Use a different email</button></>}{authError&&<div className="auth-error" role="alert">{authError}</div>}</section></div>}
     <section className="welcome"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Good to see you, {user.name.split(' ')[0]}.</h1></div><div className="welcome-icon"><Video size={38}/></div></section>
     {meetingError && <div className="meeting-error" role="alert">{meetingError}</div>}
