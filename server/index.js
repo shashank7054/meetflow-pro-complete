@@ -93,6 +93,40 @@ function getEmailTransport() {
   })
 }
 
+async function sendEmail({ to, subject, text, html }) {
+  if (process.env.RESEND_API_KEY) {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM || 'MeetFlow Pro <onboarding@resend.dev>',
+        to,
+        subject,
+        text,
+        html
+      })
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      throw new Error(data.message || `Resend request failed with status ${response.status}.`)
+    }
+    return data
+  }
+
+  const transport = getEmailTransport()
+  if (!transport) throw new Error('Email delivery is not configured.')
+  return transport.sendMail({
+    from: process.env.SMTP_FROM,
+    to,
+    subject,
+    text,
+    html
+  })
+}
+
 app.get('/api/health', (_req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1
   const liveKit = getLiveKitStatus()
@@ -101,7 +135,7 @@ app.get('/api/health', (_req, res) => {
     service: 'meetflow-pro-api',
     database: databaseConnected ? 'connected' : 'disconnected',
     liveKitConfigured: liveKit.configured && liveKitVerified,
-    emailConfigured: Boolean(getEmailTransport())
+    emailConfigured: Boolean(process.env.RESEND_API_KEY || getEmailTransport())
   })
 })
 
@@ -165,8 +199,7 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
   try {
     const user = await User.findOne({ email }).select('+passwordResetTokenHash +passwordResetExpiresAt')
     if (user) {
-      const transport = getEmailTransport()
-      if (!transport) {
+      if (!process.env.RESEND_API_KEY && !getEmailTransport()) {
         return res.status(503).json({ error: 'Password reset email is not configured on the server.' })
       }
 
@@ -178,8 +211,7 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
 
       const frontendOrigin = process.env.FRONTEND_ORIGIN || process.env.CLIENT_ORIGIN || 'http://localhost:5173'
       const resetUrl = `${frontendOrigin.replace(/\/$/, '')}/?resetToken=${encodeURIComponent(token)}`
-      await transport.sendMail({
-        from: process.env.SMTP_FROM,
+      await sendEmail({
         to: user.email,
         subject: 'Reset your MeetFlow Pro password',
         text: `Use this link to reset your password. It expires in 30 minutes:\n\n${resetUrl}`,
@@ -228,8 +260,7 @@ app.post('/api/auth/send-otp', authLimiter, async (req, res) => {
   }
 
   try {
-    const transport = getEmailTransport()
-    if (!transport) {
+    if (!process.env.RESEND_API_KEY && !getEmailTransport()) {
       return res.status(503).json({ error: 'Email verification is not configured on the server.' })
     }
 
@@ -244,8 +275,7 @@ app.post('/api/auth/send-otp', authLimiter, async (req, res) => {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     )
 
-    await transport.sendMail({
-      from: process.env.SMTP_FROM,
+    await sendEmail({
       to: email,
       subject: 'Your MeetFlow Pro sign-in code',
       text: `Your MeetFlow Pro verification code is ${otp}. It expires in 10 minutes.`,

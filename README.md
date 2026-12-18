@@ -39,6 +39,8 @@ SMTP_SECURE=false
 SMTP_USER=your_smtp_username
 SMTP_PASS=your_smtp_password
 SMTP_FROM=MeetFlow Pro <noreply@example.com>
+RESEND_API_KEY=re_your_resend_api_key
+RESEND_FROM=MeetFlow Pro <onboarding@resend.dev>
 FRONTEND_ORIGIN=http://localhost:5173
 ```
 
@@ -68,6 +70,8 @@ Register an account, then create a meeting or join an existing room. Open a seco
 The Vercel frontend uses the Render API URL configured as `VITE_API_URL`.
 The Render backend must allow the exact Vercel frontend origin through `CLIENT_ORIGIN`.
 This repository includes `https://meetflow-pro-complete.vercel.app` in the backend's allowed origins.
+For email verification, set `RESEND_API_KEY` on Render. `RESEND_FROM` may use
+`onboarding@resend.dev` for the Resend account email while testing.
 
 ## What is implemented
 - Register, login, logout (JWT stored in browser localStorage)
