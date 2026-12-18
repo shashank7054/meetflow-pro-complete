@@ -162,6 +162,7 @@ export default function App() {
         localStorage.setItem('meetflow_token', d.token)
         setUser(d.user)
       } catch (error) {
+        setUser({ name: 'Guest', email: '', profilePicture: '' })
         setMeetingError(error.message)
       } finally {
         setAuthLoading(false)

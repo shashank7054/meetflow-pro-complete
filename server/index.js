@@ -41,6 +41,8 @@ const configuredOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map(origin => origin.trim())
   .filter(Boolean)
+  .concat('https://meetflow-pro-complete.vercel.app')
+  .filter((origin, index, origins) => origins.indexOf(origin) === index)
 
 app.use(cors({
   origin(origin, callback) {

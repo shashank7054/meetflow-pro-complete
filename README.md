@@ -63,6 +63,12 @@ Open http://localhost:5173.
 
 Register an account, then create a meeting or join an existing room. Open a second browser or device and use the same room name to test multi-participant calls.
 
+### Vercel and Render deployment
+
+The Vercel frontend uses the Render API URL configured as `VITE_API_URL`.
+The Render backend must allow the exact Vercel frontend origin through `CLIENT_ORIGIN`.
+This repository includes `https://meetflow-pro-complete.vercel.app` in the backend's allowed origins.
+
 ## What is implemented
 - Register, login, logout (JWT stored in browser localStorage)
 - Password hashing with bcrypt
